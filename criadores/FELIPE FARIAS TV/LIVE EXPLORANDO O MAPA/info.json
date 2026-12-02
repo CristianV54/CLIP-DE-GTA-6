@@ -9,5 +9,9 @@
  "extractor_key": "KickVOD",
  "was_live": null,
  "live_status": null,
- "url": "https://kick.com/felipefariastv/videos/01a21b25-b9f8-764c-9a4c-ce3ec06878ce"
+ "url": "https://kick.com/felipefariastv/videos/01a21b25-b9f8-764c-9a4c-ce3ec06878ce",
+ "saida": {
+  "criador": "FELIPE FARIAS TV",
+  "live": "LIVE EXPLORANDO O MAPA"
+ }
 }

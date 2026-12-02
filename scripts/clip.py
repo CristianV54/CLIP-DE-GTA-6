@@ -8,6 +8,7 @@ Comandos (depois do instalar, use o atalho ~/clipper-gta6/clip no lugar de "clip
   clip escolher LIVE [--manter 3]     junta os momentos que a IA escreveu e fica com os melhores
   clip folhas LIVE [--a-cada 30]      folhas de contato: a live vista de cima, com o horário em cada quadro
   clip fazer LIVE                     monta os cortes em cortes/CRIADOR/LIVE/NOME DO CORTE.mp4
+  clip registrar LIVE --para DIR      copia o registro (momentos, escolhidos, legendas) pra DIR/CRIADOR/LIVE
   clip automatico LINK [--quantos 3]  tudo sozinho, sem a IA ler (títulos mais simples)
   clip status                         mostra em que passo cada live está
 
@@ -235,6 +236,32 @@ def folhas(a):
             print(f"  {arq}")
 
 
+def registrar(a):
+    """Guarda o registro em texto da live em DIR/CRIADOR/LIVE (o mesmo desenho das pastas dos vídeos)."""
+    from comum import gravar_json
+    from cortar import cortes_prontos, ler_tolerante, pasta_saida
+    pasta = pasta_da_live(a.live)
+    prontos = cortes_prontos(pasta)
+    if not prontos:
+        sys.exit("Essa live ainda não tem cortes prontos. Rode antes: fazer " + pasta.name)
+    criador_live = pasta_saida(pasta).relative_to(CORTES)  # CRIADOR/LIVE
+    destino = Path(a.para).expanduser() / criador_live
+    (destino / "legendas").mkdir(parents=True, exist_ok=True)
+    shutil.copy(pasta / "info.json", destino / "info.json")
+    shutil.copy(pasta / "escolhidos.json", destino / "escolhidos.json")
+    momentos = []
+    for arq in sorted((pasta / "momentos").glob("*.json")):
+        momentos += ler_tolerante(arq) or []
+    gravar_json(destino / "momentos.json", momentos)
+    nomes = {f.stem for f in prontos}
+    for velho in (destino / "legendas").glob("*.txt"):
+        if velho.stem not in nomes:
+            velho.unlink()
+    for f in prontos:
+        shutil.copy(f.with_suffix(".txt"), destino / "legendas" / f"{f.stem}.txt")
+    print(f"Registro guardado em {destino} ({len(prontos)} cortes, {len(momentos)} momentos)")
+
+
 def automatico(a):
     """Tudo sozinho, sem a IA ler nada: escuta, pega os trechos mais quentes e monta. Pra IA fraca ou com pressa."""
     import tarefa
@@ -357,6 +384,10 @@ def main():
     w.add_argument("args", nargs="*")
     w.set_defaults(f=_trabalho)
     sub.add_parser("status").set_defaults(f=status)
+    r = sub.add_parser("registrar")
+    r.add_argument("live")
+    r.add_argument("--para", required=True, help="pasta onde guardar (ex.: a pasta criadores do repositório)")
+    r.set_defaults(f=registrar)
     a = ap.parse_args()
     if getattr(a, "esperar", 0) is None:
         import tarefa

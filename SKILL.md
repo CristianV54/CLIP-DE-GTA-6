@@ -146,6 +146,15 @@ Saída: uma pasta por criador e uma por live, um arquivo por corte com nome que 
 Diga onde estão e que é só postar. Abra a pasta pra pessoa com o caminho que o `fazer` mostrou: no Mac
 `open "CAMINHO"`, no Windows `explorer "CAMINHO"`.
 
+### 2.5 Guardar (vários criadores)
+Tudo segue o mesmo desenho: **CRIADOR / LIVE / NOME DO CORTE**. Use o nome do criador que a pessoa usa (ex.: a
+pasta do Drive dela) com `--criador` no `fazer`.
+- Se o Google Drive estiver conectado: suba cada `.mp4` e o `.txt` do lado pra `GTA VI/CRIADOR/LIVE/` no Drive
+  (crie as pastas que faltarem; não mexa no que a pessoa já tinha lá).
+- Se estiver trabalhando dentro do repositório do clipper: `registrar NOME --para criadores` guarda o registro em
+  texto (momentos, escolhidos, legendas) em `criadores/CRIADOR/LIVE/` e acrescente a live na tabela de
+  `criadores/README.md`.
+
 ## Tudo automático (IA com dificuldade ou pessoa com pressa)
 `automatico LINK --quantos N` faz preparar + escolher + fazer sozinho, pelos trechos mais quentes. Os títulos ficam
 mais simples (a frase mais forte do trecho). Siga a regra 2.

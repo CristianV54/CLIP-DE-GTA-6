@@ -17,7 +17,7 @@ Os vídeos prontos (14 cortes, 1,4 GB) e o trabalho pesado das lives (áudio, tr
 | `LIVE PRIMEIRA PESSOA 2` | GTA6 EM PRIMEIRA PESSOA VEM! (id 01a22eaf) | 3h12 | 5 |
 | `LIVE EXPLORANDO O MAPA` | EXPLORANDO O MAPA DO GTA 6 CHEGA MAIS! (id 01a21b25) | 1h15 | 3 |
 
-As duas primeiras têm o mesmo título, por isso a numeração 1 e 2. Os links estão em `links.json`.
+As duas primeiras têm o mesmo título, por isso a numeração 1 e 2. Os links estão em `criadores/README.md`.
 
 ### Os 14 cortes (nome do arquivo)
 
@@ -25,10 +25,10 @@ As duas primeiras têm o mesmo título, por isso a numeração 1 e 2. Os links e
 - LIVE PRIMEIRA PESSOA 2: FUGA DA POLICIA DE NOITE, CORRIDA DE RUA COM NITRO, TIROTEIO NOTURNO, FUGA PELOS TELHADOS, TREINO NO CAMPO DE TIRO.
 - LIVE EXPLORANDO O MAPA: TENTOU ASSALTAR BAR E DEU RUIM, ESTUDIO DE TATUAGEM, HELICOPTERO SOBRE VICE CITY.
 
-Dentro de `historico/`:
-- `momentos/<live>/candidatos.json`: os momentos escolhidos (início, fim, nota, tipo, título, por quê, texto do post).
-- `momentos/<live>/escolhidos.json` e `info.json`: o que o programa manteve e os dados da live.
-- `cortes/FELIPE FARIAS TV/<live>/<nome>.txt`: a legenda do post de cada corte, com o crédito.
+Dentro de `criadores/FELIPE FARIAS TV/<LIVE>/` (organização explicada em `criadores/README.md`):
+- `momentos.json`: os momentos escolhidos (início, fim, nota, tipo, título, por quê, texto do post).
+- `escolhidos.json` e `info.json`: o que o programa manteve e os dados da live.
+- `legendas/<NOME>.txt`: a legenda do post de cada corte, com o crédito.
 
 ## Como é o corte pronto
 
@@ -87,6 +87,13 @@ O que antes era feito na mão no Mac agora o programa faz sozinho:
   2 momentos a mais. O `escolher` avisa (ATENÇÃO) quando algo fura a régua.
 
 Os cortes antigos do Felipe, que estão no Mac e foram organizados na mão, não são mexidos pelo programa.
+
+## Organização para vários criadores (02/12/2026)
+
+- Vídeos: Google Drive, pasta `GTA VI/CRIADOR/LIVE/` (o Cristian já tinha criado `GTA VI/ADELMO`).
+- Registro em texto: `criadores/CRIADOR/LIVE/` neste repositório (antes era `historico/`).
+- Na nuvem, o Claude corta, sobe os vídeos pro Drive e grava o registro aqui.
+- Próximo criador: ADELMO (material já no Drive: um vídeo de 981 MB e 3 capas).
 
 ## Pendências
 
