@@ -29,7 +29,9 @@ Nomes de pasta e de arquivo: MAIÚSCULAS, sem acento, curtos e explicando o cont
 | FELIPE FARIAS TV | LIVE EXPLORANDO O MAPA | 3 | https://kick.com/felipefariastv/videos/01a21b25-b9f8-764c-9a4c-ce3ec06878ce |
 | ADELMO | (ainda não cortado) | 0 | material no Drive, ver `ADELMO/README.md` |
 
-Os vídeos do FELIPE FARIAS TV foram feitos no Mac e ficam lá (`~/clipper-gta6/cortes`), não foram refeitos.
+Os vídeos do FELIPE FARIAS TV foram feitos no Mac (`~/clipper-gta6/cortes`), não foram refeitos. No Drive eles
+ficam todos juntos em `GTA VI/FELIPE FARIAS TV/`, sem pasta por live (pedido do Cristian). Aqui o registro
+continua separado por live, porque os horários de cada corte são de uma live específica.
 
 ## Criador novo
 
