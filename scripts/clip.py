@@ -6,7 +6,8 @@ Comandos (depois do instalar, use o atalho ~/clipper-gta6/clip no lugar de "clip
   clip buscar [--quantas 7]           acha as maiores lives de GTA 6 de hoje que já acabaram
   clip preparar LINK [LINK…]          baixa o áudio, escuta e separa os trechos mais quentes (candidatos.txt)
   clip escolher LIVE [--manter 3]     junta os momentos que a IA escreveu e fica com os melhores
-  clip fazer LIVE                     monta os cortes (câmera em cima, jogo embaixo, título, legenda)
+  clip folhas LIVE [--a-cada 30]      folhas de contato: a live vista de cima, com o horário em cada quadro
+  clip fazer LIVE                     monta os cortes em cortes/CRIADOR/LIVE/NOME DO CORTE.mp4
   clip automatico LINK [--quantos 3]  tudo sozinho, sem a IA ler (títulos mais simples)
   clip status                         mostra em que passo cada live está
 
@@ -202,12 +203,36 @@ def escolher(a):
 
 
 def fazer(a):
+    import tarefa
+    from cortar import definir_saida, pasta_saida
     pasta = pasta_da_live(a.live)
     if not (pasta / "escolhidos.json").exists():
         sys.exit("Nenhum corte escolhido ainda. Rode antes: escolher " + pasta.name)
+    if (a.criador or a.nome_live) and (pasta / ".fazer.pid").exists():
+        sys.exit("Os cortes dessa live ainda estão sendo montados. Rode 'fazer " + pasta.name + "' até aparecer "
+                 "CORTES PRONTOS e só depois troque o nome da pasta.")
+    if definir_saida(pasta, a.criador, a.nome_live) and (a.criador or a.nome_live):
+        tarefa.limpar(pasta, "fazer")  # pasta de saída nova: o próximo 'fazer' move os cortes pra lá
+    destino = pasta_saida(pasta)
+    print(f"Os cortes vão pra: {destino}")
     if _rodar_trabalho(pasta, "fazer", [str(pasta), a.modelo or ""], a.esperar):
-        from comum import CORTES
-        print(f"\nCORTES PRONTOS em {CORTES / pasta.name} (cada .mp4 tem um .txt com a legenda do post)")
+        print(f"\nCORTES PRONTOS em {destino} (cada .mp4 tem um .txt com a legenda do post)")
+
+
+def folhas(a):
+    from comum import segundos
+    from folhas import pasta_das_folhas
+    pasta = pasta_da_live(a.live)
+    de = segundos(a.de) if a.de else 0.0
+    ate = segundos(a.ate) if a.ate else None
+    if a.a_cada <= 0:
+        sys.exit("--a-cada precisa ser maior que zero (ex.: 30 pra live inteira, 5 pra um pedaço).")
+    nome = f"folhas_{a.a_cada:g}_{int(de)}_{int(ate) if ate else 'fim'}".replace(".", "-")
+    if _rodar_trabalho(pasta, nome, [str(pasta), str(a.a_cada), str(de), str(ate or "")], a.esperar):
+        saida = pasta_das_folhas(pasta, a.a_cada, de, ate)
+        print(f"\nFOLHAS PRONTAS em {saida}")
+        for arq in sorted(saida.glob("*.jpg")):
+            print(f"  {arq}")
 
 
 def automatico(a):
@@ -223,8 +248,8 @@ def automatico(a):
         (pasta / ".auto").write_text("ok")
         tarefa.limpar(pasta, "fazer")
     if _rodar_trabalho(pasta, "fazer", [str(pasta), ""], a.esperar):
-        from comum import CORTES
-        print(f"\nCORTES PRONTOS em {CORTES / pasta.name}")
+        from cortar import pasta_saida
+        print(f"\nCORTES PRONTOS em {pasta_saida(pasta)}")
 
 
 def _trabalho(a):
@@ -236,8 +261,12 @@ def _trabalho(a):
         modelo, idioma, trechos = (a.args[1] or None), (a.args[2] or None), int(a.args[3] or 12)
         tarefa.executar(pasta, "preparar", lambda: trabalho_preparar(pasta, modelo, idioma, trechos))
     elif a.nome == "fazer":
-        from cortar import fazer as faz
-        tarefa.executar(pasta, "fazer", lambda: faz(pasta, a.args[1] or "small"))
+        from cortar import MODELO_LEGENDA, fazer as faz
+        tarefa.executar(pasta, "fazer", lambda: faz(pasta, a.args[1] or MODELO_LEGENDA))
+    elif a.nome.startswith("folhas"):
+        from folhas import fazer_folhas
+        a_cada, de, ate = float(a.args[1]), float(a.args[2]), (float(a.args[3]) if a.args[3] else None)
+        tarefa.executar(pasta, a.nome, lambda: fazer_folhas(pasta, a_cada, de, ate))
 
 
 def status(_):
@@ -251,12 +280,15 @@ def status(_):
         nb = len(list((p / "blocos").glob("bloco_*.txt")))
         nm = len(list((p / "momentos").glob("bloco_*.json")))
         esc = ler_json(p / "escolhidos.json", {}).get("cortes")
-        prontos = len(list((CORTES / p.name).glob("corte_*.mp4")))
-        rodando = [n for n in ("preparar", "fazer") if (p / f".{n}.pid").exists()]
+        from cortar import cortes_prontos
+        prontos = len(cortes_prontos(p)) or len(list((CORTES / p.name).glob("corte_*.mp4")))
+        saida = (info.get("saida") or {})
+        rodando = [f.name[1:-4] for f in p.glob(".*.pid")]
         escutado = "sim" if (p / "candidatos.txt").exists() else f"{len(list((p / 'escuta').glob('*.json')))} partes"
         print(f"{p.name}\n  {info.get('title', '')}\n  escutada: {escutado} | escolhidos: "
               f"{len(esc) if esc else 0} | cortes prontos: {prontos}"
-              + (f" | RODANDO AGORA: {', '.join(rodando)}" if rodando else ""))
+              + (f" | RODANDO AGORA: {', '.join(rodando)}" if rodando else "")
+              + (f"\n  cortes em: {CORTES / saida['criador'] / saida['live']}" if saida else ""))
 
 
 def certificados():
@@ -302,9 +334,19 @@ def main():
     e.set_defaults(f=escolher)
     f = sub.add_parser("fazer")
     f.add_argument("live")
-    f.add_argument("--modelo", default="small", help="modelo da legenda dos cortes")
+    f.add_argument("--modelo", default=None, help="modelo da legenda (padrão: large-v3; small em PC fraco)")
+    f.add_argument("--criador", default=None, help='nome da pasta do criador (padrão: o canal, ex. "FELIPE FARIAS TV")')
+    f.add_argument("--live", dest="nome_live", default=None,
+                   help='nome da pasta da live (padrão: o título, ex. "LIVE PRIMEIRA PESSOA")')
     f.add_argument("--esperar", type=int, default=None)
     f.set_defaults(f=fazer)
+    fo = sub.add_parser("folhas")
+    fo.add_argument("live")
+    fo.add_argument("--a-cada", type=float, default=30, help="segundos entre um quadro e outro (padrão 30)")
+    fo.add_argument("--de", default=None, help="começo do pedaço (ex. 01:12:00)")
+    fo.add_argument("--ate", default=None, help="fim do pedaço (ex. 01:15:00)")
+    fo.add_argument("--esperar", type=int, default=None)
+    fo.set_defaults(f=folhas)
     t = sub.add_parser("automatico")
     t.add_argument("link")
     t.add_argument("--quantos", type=int, default=3)

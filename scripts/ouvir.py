@@ -18,7 +18,7 @@ import time
 import wave
 from pathlib import Path
 
-from comum import (BLOCO_MIN, TRABALHO, gravar_json, hms, ler_json, motivo_trancada, rodar, slug, ytdlp)
+from comum import (BLOCO_MIN, TRABALHO, duracao, gravar_json, hms, ler_json, motivo_trancada, rodar, slug, ytdlp)
 
 PEDACO = 600  # escuta 10 minutos por vez e guarda: se parar no meio, continua dali
 LINKS = TRABALHO / "links.json"
@@ -102,9 +102,63 @@ def wav16k(pasta):
         audio = audio_pronto(pasta)
         tmp = pasta / "audio16k.tmp.wav"
         print("      preparando o áudio pra escutar…", flush=True)
-        rodar(["ffmpeg", "-y", "-loglevel", "error", "-i", audio, "-ac", "1", "-ar", "16000", tmp])
+        try:
+            rodar(["ffmpeg", "-y", "-loglevel", "error", "-i", audio, "-ac", "1", "-ar", "16000", tmp])
+        except subprocess.CalledProcessError:
+            tmp.unlink(missing_ok=True)
+            raise
         tmp.replace(w)
     return w
+
+
+# ---------------------------------------------------------------- conferir o áudio antes de escutar
+def _fora(dur, esperado):
+    """Duração muito diferente da live: o download veio estragado (já aconteceu: live de 1h15 com áudio de 4h43)."""
+    return bool(esperado) and abs(dur - esperado) > max(120, 0.03 * esperado)
+
+
+def conferir_audio(pasta):
+    """Devolve None se o áudio está bom, ou o problema em português."""
+    if (pasta / "audio_conferido.ok").exists() or (pasta / "transcricao.json").exists():
+        return None
+    esperado = float(ler_json(pasta / "info.json", {}).get("duration") or 0)
+    audio = audio_pronto(pasta)
+    if not audio:
+        return "o áudio não terminou de baixar"
+    d = duracao(audio)
+    if d is not None and _fora(d, esperado):
+        return f"o áudio veio com {hms(d)}, mas a live tem {hms(esperado)}"
+    try:
+        w = wav16k(pasta)
+    except subprocess.CalledProcessError:
+        return "o áudio baixado não abre (o ffmpeg não conseguiu converter)"
+    with wave.open(str(w)) as f:
+        dw = f.getnframes() / f.getframerate()
+    if _fora(dw, esperado) or dw < 5:
+        return f"o áudio convertido ficou com {hms(dw)}, mas a live tem {hms(esperado)}"
+    (pasta / "audio_conferido.ok").write_text("ok")
+    return None
+
+
+def apagar_audio(pasta):
+    """Apaga o áudio estragado e tudo que foi feito a partir dele."""
+    import shutil
+    extras = [pasta / "volume.json", pasta / "audio_conferido.ok"]
+    for p in list(pasta.glob("audio.*")) + list(pasta.glob("audio16k*")) + extras:
+        p.unlink(missing_ok=True)
+    shutil.rmtree(pasta / "escuta", ignore_errors=True)
+
+
+def garantir_audio(pasta):
+    for tentativa in (1, 2):
+        baixar_audio(pasta)
+        problema = conferir_audio(pasta)
+        if not problema:
+            return
+        print(f"      ✗ {problema}. Apagando e baixando de novo…", flush=True)
+        apagar_audio(pasta)
+    raise SystemExit(f"O ÁUDIO DESSA LIVE VEIO ESTRAGADO DUAS VEZES ({problema}).\n"
+                     "Feche outros downloads e rode o mesmo comando de novo. Se repetir, escolha outra live.")
 
 
 # ---------------------------------------------------------------- transcrição (10 min por vez, com progresso salvo)
@@ -300,7 +354,7 @@ def candidatos(pasta, trans, volume, chat, quantos=12, janela=150):
 
 # ---------------------------------------------------------------- o trabalho inteiro (em segundo plano)
 def trabalho_preparar(pasta, modelo=None, idioma=None, trechos=12):
-    baixar_audio(pasta)
+    garantir_audio(pasta)
     trans = transcrever(pasta, modelo, idioma)
     print("\n[2/4] Marcando onde o streamer ficou alto e onde o chat acelerou…", flush=True)
     volume = picos_de_volume(pasta)

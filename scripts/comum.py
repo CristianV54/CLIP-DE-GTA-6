@@ -24,6 +24,32 @@ def slug(texto, limite=60):
     return t[:limite].strip("-") or "live"
 
 
+def nome_legivel(texto, limite=40):
+    """Nome de pasta/arquivo que a pessoa lê: MAIÚSCULAS, sem acento nem símbolo (funciona no Mac e no Windows).
+    'Era 2º e caiu pra 10º!' -> 'ERA 2 E CAIU PRA 10'."""
+    t = re.sub(r"(?<=\d)[ºª°]", "", str(texto or ""))
+    t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()
+    t = re.sub(r"[^A-Za-z0-9]+", " ", t).strip().upper()
+    if len(t) > limite:
+        t = t[:limite + 1].rsplit(" ", 1)[0] if " " in t[:limite + 1] else t[:limite]
+    return t.strip()
+
+
+def nome_criador(texto):
+    """'FelipeFariasTV' -> 'FELIPE FARIAS TV'."""
+    return nome_legivel(re.sub(r"(?<=[a-z])(?=[A-Z0-9])", " ", str(texto or "")), 50) or "CRIADOR"
+
+
+def duracao(arquivo):
+    """Duração em segundos que o ffprobe lê no arquivo (None se não abrir)."""
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                        str(arquivo)], capture_output=True, text=True)
+    try:
+        return float(r.stdout.strip())
+    except ValueError:
+        return None
+
+
 def hms(seg):
     seg = max(0, int(round(seg)))
     return f"{seg // 3600:02d}:{seg % 3600 // 60:02d}:{seg % 60:02d}"

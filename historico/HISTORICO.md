@@ -68,9 +68,31 @@ Dentro de `historico/`:
 - O título "AVIÃO AGRÍCOLA" cobre um pouco do topo do jogo.
 - A nuvem nunca rodou o clipper de ponta a ponta (baixar live, transcrever, renderizar). Só se testou a montagem com vídeo sintético.
 
+## Ajustes que viraram código (02/12/2026)
+
+O que antes era feito na mão no Mac agora o programa faz sozinho:
+
+- **Legenda `large-v3` por padrão** (`fazer`). Baixa uns 3 GB no primeiro corte. Se o computador não aguentar, cai
+  sozinho pro `small` e avisa. Pra forçar o leve: `fazer NOME --modelo small`.
+- **Saída `cortes/CRIADOR/LIVE/NOME DO CORTE.mp4`**. O nome vem do campo `arquivo` que a IA escreve (ou do título).
+  Pastas com outro nome: `fazer NOME --criador "FELIPE FARIAS TV" --live "LIVE PRIMEIRA PESSOA 1"`. Remontar ou
+  renomear não exige mover nada na mão (resolve o item 9). Duas lives com o mesmo título ganham "2" no fim.
+- **Pasta de trabalho de cada corte pelo horário**, não pela posição: tirar um momento da lista não faz os outros
+  serem baixados e montados de novo.
+- **Comando `folhas`**: folhas de contato com o horário em cada quadro (live inteira a cada 30 s, ou um pedaço a
+  cada 5 s). Baixa uma versão leve (360p) uma vez só. É a varredura visual do item 2.
+- **Conferência do áudio** (item 6): depois de baixar, compara a duração do áudio com a da live. Se não bater (ou
+  o ffmpeg não abrir), apaga e baixa de novo uma vez; se repetir, para com aviso claro.
+- **Régua mais dura na SKILL.md**: nota mínima 70, título de até 45 letras com gancho (não descrição), escrever uns
+  2 momentos a mais. O `escolher` avisa (ATENÇÃO) quando algo fura a régua.
+
+Os cortes antigos do Felipe, que estão no Mac e foram organizados na mão, não são mexidos pelo programa.
+
 ## Pendências
 
 - Cristian assiste os cortes e avisa os erros de legenda por nome de arquivo.
 - Próximo criador (ele vai passar). Pasta própria com o nome do criador, uma subpasta por live.
 - Lives longas (5 a 12 h) de outros criadores no YouTube (Gameplayrj, Cellbit, Cross, Loochy, shreeman) ainda não foram processadas.
 - Créditos: o código original veio de outro autor e o repositório não tem arquivo de licença.
+- Corrigir só a palavra errada da legenda sem refazer o corte: o programa ainda não tem esse comando.
+- Testar as mudanças de 02/12 numa live de verdade no Mac (na nuvem só foram testadas com vídeo sintético).

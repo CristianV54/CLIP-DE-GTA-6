@@ -66,18 +66,23 @@ Ele baixa a skill, confere o que falta no seu computador, instala sozinho (inclu
 - "acha as maiores lives de GTA 6 de hoje e corta"
 - "faz 5 cortes dessa live: LINK"
 - IA se enrolando? "faz os cortes no modo automático: LINK" (tudo sozinho, títulos mais simples)
+- "olha as folhas de contato dessa live e acha mais momentos" (a IA vê a live em quadros, com o horário; serve pra
+  achar corrida, missão e perseguição que a transcrição não pega; só pra IA que enxerga imagem)
 
 Live longa demora pra escutar (no modo de graça, o seu computador faz tudo). O trabalho roda sozinho em segundo
 plano e guarda o progresso: se a IA mostrar "AINDA TRABALHANDO", é só deixar ela continuar.
 
-Os cortes ficam na pasta `clipper-gta6/cortes` da sua pasta de usuário.
+Os cortes ficam na pasta `clipper-gta6/cortes` da sua pasta de usuário, separados por criador e por live, com nome
+que explica o corte. Exemplo: `clipper-gta6/cortes/FELIPE FARIAS TV/LIVE PRIMEIRA PESSOA 1/CORRIDA DE MOTO CAIU PRA 10.mp4`.
+Pra dar outro nome às pastas: "põe os cortes dessa live na pasta LIVE PRIMEIRA PESSOA 1".
 
 ## Precisa ter
 
 - Mac, Windows ou Linux
 - Python 3.10 ou mais novo (se faltar, o instalador baixa um sozinho)
 - ffmpeg: a skill baixa sozinha
-- uns 2 GB livres pros modelos de escuta, mais o áudio das lives
+- uns 5 GB livres pros modelos de escuta (a legenda usa o `large-v3`, de uns 3 GB, baixado no primeiro corte),
+  mais o áudio das lives
 - a live precisa ter acabado (live ainda ao vivo não dá pra cortar) e não pode ser trancada por idade/membros
 
 ## Respeite os streamers

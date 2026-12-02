@@ -9,7 +9,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from comum import (CORTES, YUNET, gravar_json, hms, ler_json, rodar, segundos, ytdlp)  # noqa: F401
+from comum import (CORTES, YUNET, gravar_json, hms, ler_json, nome_criador, nome_legivel, rodar, segundos,  # noqa: F401
+                   ytdlp)
 
 FONTES = Path(__file__).resolve().parent.parent / "fontes"
 L, A = 1080, 1920          # vídeo vertical
@@ -22,7 +23,10 @@ CHAVES = {"inicio": ("inicio", "início", "start", "comeco", "começo", "de"),
           "fim": ("fim", "end", "final", "ate", "até"),
           "nota": ("nota", "score", "pontos", "pontuacao", "pontuação"),
           "titulo": ("titulo", "título", "title", "gancho", "hook"),
-          "post": ("post", "legenda", "caption", "descricao", "descrição")}
+          "post": ("post", "legenda", "caption", "descricao", "descrição"),
+          "arquivo": ("arquivo", "nome", "nome_arquivo", "file", "filename")}
+TITULO_MAX = 45   # título maior que isso quebra em duas linhas e cobre o jogo
+NOTA_BOA = 70     # abaixo disso o corte não para ninguém no feed
 
 
 def ler_tolerante(arq):
@@ -112,7 +116,9 @@ def escolher(pasta, manter=3, minimo=20, maximo=60, auto=False):
         post = str(_campo(m, "post") or "").strip()
         if "#gta6" not in post.lower():
             post = (post + " #gta6 #gtavi #gta #cortes").strip()
-        todos.append({**m, "titulo": titulo, "post": post, "nota": nota, "_s": s, "_e": e, "_bloco": origem})
+        arquivo = str(_campo(m, "arquivo") or "").strip()
+        todos.append({**m, "titulo": titulo, "post": post, "nota": nota, "arquivo": arquivo,
+                      "_s": s, "_e": e, "_bloco": origem})
     if ruins:
         print("ATENÇÃO, pulei:", *ruins, sep="\n  ")
     todos.sort(key=lambda m: -m["nota"])
@@ -128,6 +134,18 @@ def escolher(pasta, manter=3, minimo=20, maximo=60, auto=False):
     print(f"\nAchei {len(todos)} momentos possíveis e fiquei com os {len(escolhidos)} melhores:")
     for i, m in enumerate(escolhidos, 1):
         print(f"  {i}. [{hms(m['_s'])}–{hms(m['_e'])}] nota {m['nota']:.0f}  {m.get('titulo', '')}")
+    avisos = []
+    if len(todos) <= manter and not auto and len(todos) > 0:
+        avisos.append(f"a IA escreveu só {len(todos)} momentos pra {manter} cortes: não sobrou nenhum pra descartar "
+                      "(escreva uns 2 a mais do que a pessoa pediu)")
+    for i, m in enumerate(escolhidos, 1):
+        if m["nota"] < NOTA_BOA and not m.get("_auto"):
+            avisos.append(f"corte {i} tem nota {m['nota']:.0f}: abaixo de {NOTA_BOA} quase ninguém para no feed")
+        if len(m["titulo"]) > TITULO_MAX:
+            avisos.append(f"corte {i}: título com {len(m['titulo'])} letras (máximo {TITULO_MAX}), vai quebrar em "
+                          "duas linhas e cobrir o jogo. Encurte no momentos/*.json e rode escolher de novo")
+    if avisos:
+        print("\nATENÇÃO:", *avisos, sep="\n  - ")
     return escolhidos
 
 
@@ -242,11 +260,45 @@ def audio_16k(arquivo):
     return np.frombuffer(r.stdout, dtype=np.int16).astype(np.float32) / 32768
 
 
-def palavras_do_trecho(video, idioma, modelo="small"):
+MODELO_LEGENDA = "large-v3"   # o 'small' errava muito em fala gritada; o large-v3 erra bem menos
+RESERVA_LEGENDA = "small"     # se o computador não aguentar o grande
+_modelos = {}
+
+
+def carregar_modelo(modelo):
+    """Carrega uma vez só por rodada. Na primeira vez baixa (o large-v3 tem uns 3 GB). Se não der, usa o small."""
     from faster_whisper import WhisperModel
-    m = WhisperModel(modelo, device="cpu", compute_type="int8")
-    segs, _ = m.transcribe(audio_16k(video), language=idioma, word_timestamps=True, vad_filter=True,
-                           condition_on_previous_text=False)
+    if modelo in _modelos:
+        return _modelos[modelo]
+    try:
+        m = WhisperModel(modelo, device="cpu", compute_type="int8", local_files_only=True)
+    except Exception:
+        tamanho = " (uns 3 GB)" if modelo.startswith("large") else ""
+        print(f"      baixando o modelo de legenda {modelo}{tamanho}, uma vez só…", flush=True)
+        try:
+            m = WhisperModel(modelo, device="cpu", compute_type="int8")
+        except Exception as e:
+            if modelo == RESERVA_LEGENDA:
+                raise
+            print(f"      não deu pra usar o {modelo} ({type(e).__name__}): usando o {RESERVA_LEGENDA}, "
+                  "a legenda pode ter mais erros", flush=True)
+            m = carregar_modelo(RESERVA_LEGENDA)
+    _modelos[modelo] = m
+    return m
+
+
+def palavras_do_trecho(video, idioma, modelo=MODELO_LEGENDA):
+    try:
+        m = carregar_modelo(modelo)
+        segs, _ = m.transcribe(audio_16k(video), language=idioma, word_timestamps=True, vad_filter=True,
+                               condition_on_previous_text=False)
+        segs = list(segs)
+    except MemoryError:
+        if modelo == RESERVA_LEGENDA:
+            raise
+        print(f"      faltou memória pro {modelo}: usando o {RESERVA_LEGENDA}", flush=True)
+        _modelos[modelo] = carregar_modelo(RESERVA_LEGENDA)
+        return palavras_do_trecho(video, idioma, RESERVA_LEGENDA)
     return [(w.start, w.end, w.word.strip()) for s in segs for w in (s.words or []) if w.word.strip()]
 
 
@@ -320,27 +372,119 @@ def baixar_trecho(pasta, url, s, e, destino):
                      "'fazer' de novo: os cortes que já ficaram prontos não são refeitos.")
 
 
+# ================================================================ onde os cortes ficam
+def definir_saida(pasta, criador=None, live=None):
+    """Pasta de saída: cortes/CRIADOR/LIVE. Fica guardada no info.json pra todo 'fazer' cair no mesmo lugar.
+    Devolve True se mudou."""
+    info = ler_json(pasta / "info.json", {})
+    atual = info.get("saida") or {}
+    novo = dict(atual)
+    if criador:
+        novo["criador"] = nome_legivel(criador, 50)
+    if live:
+        novo["live"] = nome_legivel(live, 50)
+    if not novo.get("criador"):
+        novo["criador"] = nome_criador(info.get("uploader") or info.get("channel"))
+    if not novo.get("live"):
+        base = nome_legivel(info.get("title"), 40) or "LIVE"
+        base = base if base.startswith("LIVE") else f"LIVE {base}"
+        nome, n = base, 1
+        while _dona(CORTES / novo["criador"] / nome) not in (None, info.get("id")):
+            n += 1  # duas lives com o mesmo título: LIVE X, LIVE X 2…
+            nome = f"{base} {n}"
+        novo["live"] = nome
+    if novo != atual:
+        info["saida"] = novo
+        gravar_json(pasta / "info.json", info)
+    return novo != atual
+
+
+def _dona(pasta_saida):
+    """Id da live que já usa essa pasta de saída (None se ninguém usa)."""
+    return ler_json(pasta_saida / ".live.json", {}).get("id")
+
+
+def pasta_saida(pasta):
+    definir_saida(pasta)
+    s = ler_json(pasta / "info.json", {})["saida"]
+    return CORTES / s["criador"] / s["live"]
+
+
+def nomes_dos_cortes(escolhidos):
+    """Nome curto que explica o corte (nunca 'corte 01'): o 'arquivo' que a IA deu, senão o título."""
+    nomes = []
+    for i, m in enumerate(escolhidos, 1):
+        base = nome_legivel(m.get("arquivo") or m.get("titulo"), 40) or f"CORTE {i:02d}"
+        nome, n = base, 1
+        while nome in nomes:
+            n += 1
+            nome = f"{base} {n}"
+        nomes.append(nome)
+    return nomes
+
+
+def pasta_do_corte(pasta, s, e):
+    """Pasta de trabalho de um corte, pelo horário dele (não pela posição): tirar um momento da lista não faz os
+    outros serem baixados e montados de novo."""
+    chave = f"{s:.2f}-{e:.2f}"
+    tdir = pasta / "trechos" / f"{hms(s).replace(':', '')}_{hms(e).replace(':', '')}_{int(s * 100) % 100:02d}"
+    if not tdir.exists():  # reaproveita o que já foi baixado (inclusive nas pastas corte_01… da versão antiga)
+        for velho in list(pasta.glob("corte_*")) + list((pasta / "trechos").glob("*")):
+            de = velho / "de.txt"
+            if velho.is_dir() and de.exists() and de.read_text() == chave:
+                tdir.parent.mkdir(exist_ok=True)
+                shutil.move(str(velho), str(tdir))
+                break
+    tdir.mkdir(parents=True, exist_ok=True)
+    return tdir
+
+
+def _limpar_pasta_vazia(pasta_saida):
+    """Depois de mover os cortes pra outra pasta, apaga a antiga se só sobrou a marca da live."""
+    if pasta_saida.is_dir() and {p.name for p in pasta_saida.iterdir()} <= {".live.json", ".DS_Store"}:
+        shutil.rmtree(pasta_saida, ignore_errors=True)
+        try:
+            pasta_saida.parent.rmdir()  # a do criador, se ficou vazia
+        except OSError:
+            pass
+
+
+def cortes_prontos(pasta):
+    return [Path(f) for f in ler_json(pasta / "saida.json", {}).get("arquivos", []) if Path(f).exists()]
+
+
 # ================================================================ fazer
-def fazer(pasta, modelo_legenda="small"):
+def fazer(pasta, modelo_legenda=MODELO_LEGENDA):
     info = ler_json(pasta / "info.json", {})
     escolhidos = ler_json(pasta / "escolhidos.json", {}).get("cortes")
     if not escolhidos:
         raise SystemExit("Nenhum corte escolhido ainda. Rode antes: clip.py escolher " + pasta.name)
     idioma = ler_json(pasta / "transcricao.json", {}).get("idioma")
-    destino = CORTES / pasta.name
+    destino = pasta_saida(pasta)
     destino.mkdir(parents=True, exist_ok=True)
+    gravar_json(destino / ".live.json", {"id": info.get("id"), "titulo": info.get("title"), "url": info.get("url")})
+    anteriores = cortes_prontos(pasta)
     feitos = []
-    for i, m in enumerate(escolhidos, 1):
+    for i, (m, nome) in enumerate(zip(escolhidos, nomes_dos_cortes(escolhidos)), 1):
         s, e = m["_s"], m["_e"]
-        print(f"\n[4/4] Corte {i}/{len(escolhidos)}: {m.get('titulo', '')}  ({hms(s)}–{hms(e)})", flush=True)
-        tdir = pasta / f"corte_{i:02d}"
-        tdir.mkdir(exist_ok=True)
-        saida = destino / f"corte_{i:02d}.mp4"
+        print(f"\n[4/4] Corte {i}/{len(escolhidos)}: {nome}  ({hms(s)}–{hms(e)})", flush=True)
+        tdir = pasta_do_corte(pasta, s, e)
+        saida = destino / f"{nome}.mp4"
+        post = (f"{m.get('titulo', '')}\n\n{m.get('post', '').strip()}\n\n"
+                f"Corte da live de {info.get('uploader') or info.get('channel')}: {info.get('webpage_url') or info['url']}\n")
         assinatura = f"{s:.2f}-{e:.2f}-{m.get('titulo', '')}"
-        if saida.exists() and (tdir / "feito.txt").exists() and (tdir / "feito.txt").read_text(encoding="utf-8") == assinatura:
-            print("      já estava pronto", flush=True)
-            feitos.append(saida)
-            continue
+        feito = tdir / "feito.txt"
+        if feito.exists() and feito.read_text(encoding="utf-8") == assinatura:
+            antes = Path((tdir / "saida.txt").read_text(encoding="utf-8")) if (tdir / "saida.txt").exists() else None
+            if not saida.exists() and antes and antes.exists():  # mesmo corte, nome ou pasta nova: só move
+                shutil.move(str(antes), str(saida))
+                antes.with_suffix(".txt").unlink(missing_ok=True)
+            if saida.exists():
+                saida.with_suffix(".txt").write_text(post, encoding="utf-8")
+                (tdir / "saida.txt").write_text(str(saida), encoding="utf-8")
+                print("      já estava pronto", flush=True)
+                feitos.append(saida)
+                continue
         trecho = tdir / "trecho.mp4"
         if (tdir / "de.txt").exists() and (tdir / "de.txt").read_text() != f"{s:.2f}-{e:.2f}":
             trecho.unlink(missing_ok=True)  # o momento mudou: baixa o pedaço novo
@@ -355,7 +499,7 @@ def fazer(pasta, modelo_legenda="small"):
         W, H, rosto, moldura = achar_camera(trecho)
         print("      câmera do streamer achada: câmera em cima, jogo embaixo" if rosto is not None
               else "      sem caixinha de câmera: imagem inteira no meio com fundo desfocado", flush=True)
-        print("      legenda palavra por palavra…")
+        print(f"      legenda palavra por palavra (modelo {modelo_legenda})…", flush=True)
         palavras = palavras_do_trecho(trecho, idioma, modelo_legenda)
         escrever_ass(tdir / "legenda.ass", m.get("titulo", ""), palavras, dur, rosto is not None)
         (tdir / "fontes").mkdir(exist_ok=True)
@@ -365,14 +509,17 @@ def fazer(pasta, modelo_legenda="small"):
                filtro(W, H, rosto, moldura), "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "slow",
                "-crf", "14", "-r", "60", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart",
                str(saida.resolve())], cwd=tdir)
-        post = (f"{m.get('titulo', '')}\n\n{m.get('post', '').strip()}\n\n"
-                f"Corte da live de {info.get('uploader') or info.get('channel')}: {info.get('webpage_url') or info['url']}\n")
         saida.with_suffix(".txt").write_text(post, encoding="utf-8")
-        (tdir / "feito.txt").write_text(assinatura, encoding="utf-8")
+        feito.write_text(assinatura, encoding="utf-8")
+        (tdir / "saida.txt").write_text(str(saida), encoding="utf-8")
         feitos.append(saida)
         print(f"      PRONTO: {saida}", flush=True)
-    for velho in destino.glob("corte_*.*"):  # escolheu menos cortes que da última vez: tira os que sobraram
-        if velho.stem not in {f.stem for f in feitos}:
+    for velho in anteriores:  # cortes de uma rodada anterior que não foram escolhidos de novo
+        if velho not in feitos:
             velho.unlink(missing_ok=True)
+            velho.with_suffix(".txt").unlink(missing_ok=True)
+    gravar_json(pasta / "saida.json", {"pasta": str(destino), "arquivos": [str(f) for f in feitos]})
+    for antiga in {v.parent for v in anteriores} - {destino}:
+        _limpar_pasta_vazia(antiga)
     print(f"\n{len(feitos)} cortes prontos pra postar em {destino}")
     return feitos

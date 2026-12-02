@@ -73,8 +73,10 @@ Marca sozinha não é momento. Confirme pela fala.
 - leitura de doação, propaganda, conversa sobre a própria live, pausa, tela de carregamento
 - fala picada ou que a transcrição não deixa entender
 
-**Nota de 0 a 100.** 90+ = qualquer pessoa para de rolar o feed. 70–89 = bom. Abaixo de 60, nem escreva.
-Nem todo trecho tem momento bom: não invente pra encher.
+**Nota de 0 a 100.** 90+ = qualquer pessoa para de rolar o feed. 70–89 = bom. **Abaixo de 70, nem escreva.**
+Nem todo trecho tem momento bom: não invente pra encher. Se não der o número pedido com nota 70+, entregue menos
+cortes e diga isso à pessoa (melhor 3 bons que 5 fracos), ou procure mais pelas folhas de contato (2.2b).
+Dê a nota pelo que o streamer **fala e faz**, não só pela imagem: corte bonito sem reação não viraliza.
 
 **Duração:** de 20 a 60 segundos. Comece 1–2 segundos antes da frase ou do grito que prende (nunca no meio de uma
 palavra) e termine logo depois da reação/conclusão.
@@ -89,31 +91,60 @@ Formato de `momentos/candidatos.json`:
     "nota": 88,
     "tipo": "primeira reação",
     "titulo": "ELE NÃO ACREDITOU NO TAMANHO DO MAPA",
+    "arquivo": "TAMANHO DO MAPA",
     "porque": "grita ao ver o mapa inteiro; fecha sozinho sem precisar de contexto",
     "post": "O tamanho do mapa do GTA 6 deixou ele sem palavras 😳 #gta6 #gtavi #gta #cortes #streamer"
   }
 ]
 ```
 
-- `titulo`: o gancho que vai escrito no vídeo. Curto (até ~45 letras), em MAIÚSCULAS, na língua da live, sem
-  spoiler do final. Use o nome ou apelido do streamer quando ajudar ("CASIMIRO NÃO ACREDITOU…").
+- `titulo`: o gancho que vai escrito no vídeo. **No máximo 45 letras** (mais que isso quebra em duas linhas e cobre
+  o jogo), em MAIÚSCULAS, na língua da live, sem spoiler do final. Use o nome ou apelido do streamer quando ajudar.
+  Gancho é **reação ou curiosidade**, não descrição da cena:
+  - ruim: "O GTA 6 TEM MISSÃO DE AVIÃO AGRÍCOLA" (descreve)
+  - bom: "ELE NÃO ACREDITOU NO POUSO DESSE AVIÃO" (dá vontade de ver o que aconteceu)
+- `arquivo`: nome curto do arquivo, que explica o conteúdo (ex.: "CORRIDA DE MOTO CAIU PRA 10"). Nunca "corte 01".
+  Sem ele, o arquivo leva o nome do título.
 - `post`: legenda do post, 1–2 frases + 4 a 6 hashtags (sempre `#gta6`).
 
 Se a pessoa quiser os melhores da live INTEIRA (mais lento), leia também os `blocos/bloco_NN.txt` e escreva
 `momentos/bloco_NN.json` no mesmo formato.
 
+### 2.2b Folhas de contato (se você consegue ver imagens)
+A transcrição perde muita coisa boa: corrida, missão, perseguição, lugar novo do mapa, fala gritada que ela não
+entende. Na live do Felipe, várias corridas e missões só apareceram assim. Por isso, quando você consegue ver imagem:
+
+1. `folhas NOME`: a live inteira, um quadro a cada 30 s, com o horário escrito em cada quadro (30 por folha).
+   Baixa uma versão leve do vídeo uma vez só; siga a regra 2. Olhe as folhas e anote os horários que parecem
+   corrida, missão, ação ou lugar novo.
+2. Pra cada horário bom, confira a fala em `blocos/bloco_NN.txt` (o streamer reagiu?) e, pra acertar o começo e o
+   fim, `folhas NOME --de 01:12:00 --ate 01:15:00 --a-cada 5`.
+3. Escreva esses momentos em `momentos/folhas.json` (mesmo formato) e siga pro 2.3.
+
+Se você não consegue ver imagem, pule este passo.
+
 ### 2.3 Ficar com os melhores
 `escolher NOME --manter N` (N = quantos cortes a pessoa pediu). Ele aceita o JSON mesmo com pequenos erros, junta
 tudo, ordena pela nota e tira os que se sobrepõem. Conte: "Achei N momentos e fiquei com os melhores: …".
+Se aparecer **ATENÇÃO** (título longo, nota baixa, poucos momentos), arrume o `momentos/*.json` e rode `escolher`
+de novo antes de fazer.
 
 ### 2.4 Montar os cortes
-`fazer NOME`. Baixa só os segundos escolhidos, acha a câmera do streamer e monta o vídeo 1080×1920: câmera em cima,
-jogo embaixo, título de gancho, legenda palavra por palavra. Sem câmera, usa o jogo inteiro com fundo desfocado.
-Siga a regra 2 até aparecer **CORTES PRONTOS**.
+`fazer NOME`. Baixa só os segundos escolhidos, acha a câmera do streamer e monta o vídeo 1080×1920, 60 fps: câmera
+em cima, jogo embaixo, título de gancho, legenda palavra por palavra (modelo `large-v3`, que erra bem menos em fala
+gritada; na primeira vez ele baixa uns 3 GB). Sem câmera, usa o jogo inteiro com fundo desfocado.
+Siga a regra 2 até aparecer **CORTES PRONTOS**. Em PC fraco ou com pouca memória: `fazer NOME --modelo small`.
 
-Saída: `~/clipper-gta6/cortes/NOME/corte_01.mp4` + `corte_01.txt` (legenda do post + crédito da live).
-Diga onde estão e que é só postar. No Mac, abra a pasta pra pessoa: `open ~/clipper-gta6/cortes/NOME`
-(Windows: `explorer "$HOME\clipper-gta6\cortes\NOME"`).
+Saída: uma pasta por criador e uma por live, um arquivo por corte com nome que explica o conteúdo:
+`~/clipper-gta6/cortes/FELIPE FARIAS TV/LIVE PRIMEIRA PESSOA 1/CORRIDA DE MOTO CAIU PRA 10.mp4` + o `.txt` do lado
+(legenda do post + crédito da live). O `fazer` mostra o caminho certo logo no começo.
+- O nome da pasta do criador vem do canal e o da live vem do título. Pra escolher outro nome:
+  `fazer NOME --criador "FELIPE FARIAS TV" --live "LIVE PRIMEIRA PESSOA 1"` (os cortes prontos só mudam de lugar,
+  não são refeitos). Duas lives com o mesmo título ganham "2" no fim sozinhas.
+- Refazer um corte não muda o nome nem a pasta: não precisa mover nada na mão.
+
+Diga onde estão e que é só postar. Abra a pasta pra pessoa com o caminho que o `fazer` mostrou: no Mac
+`open "CAMINHO"`, no Windows `explorer "CAMINHO"`.
 
 ## Tudo automático (IA com dificuldade ou pessoa com pressa)
 `automatico LINK --quantos N` faz preparar + escolher + fazer sozinho, pelos trechos mais quentes. Os títulos ficam
@@ -124,7 +155,12 @@ Rode `preparar` com um link por vez (cada um até ficar PRONTO PRA ESCOLHER), de
 
 ## Problemas comuns
 - `status` mostra em que passo cada live está e o que está rodando agora.
-- Momento ruim: apague-o do `momentos/candidatos.json`, rode `escolher` de novo e `fazer` (só refaz o que mudou).
+- Momento ruim: apague-o do `momentos/candidatos.json`, rode `escolher` de novo e `fazer` (só refaz o que mudou e
+  apaga o corte que saiu da lista).
+- Erro de legenda numa palavra: a pessoa avisa pelo nome do arquivo. Hoje a legenda não é editável pelo clipper: diga
+  isso e, se o erro for grave, troque o momento ou o título.
+- "O ÁUDIO DESSA LIVE VEIO ESTRAGADO": o download veio com a duração errada duas vezes. Peça pra fechar outros
+  downloads e rode o mesmo comando de novo.
 - Erro de download que não seja trava do site: `instalar` (atualiza o baixador) e o mesmo comando de novo.
 - Demorando muito: no modo de graça o computador da pessoa faz tudo. Explique isso, é normal em PC mais simples.
 
