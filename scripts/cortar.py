@@ -396,6 +396,13 @@ def escrever_ass(caminho, titulo, palavras, dur, com_camera, sem_palavrao=True):
 FORMATO = "bv*[height<=1080][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=1080]+ba/b[height<=1080]/b"
 
 
+def trecho_inteiro(arq, s, e):
+    """O pedaço baixado tem vídeo e a duração do corte (um download interrompido deixa um pedaço curto)."""
+    from comum import duracao
+    d = duracao(arq)
+    return tem_video(arq) and d is not None and d >= (e - s) * 0.9
+
+
 def tem_video(arq):
     r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-count_packets", "-show_entries",
                         "stream=nb_read_packets", "-of", "csv=p=0", str(arq)], capture_output=True, text=True)
@@ -499,8 +506,10 @@ def baixar_hls(url, s, e, destino, pedacos=None):
                 if not _pegar(link, arq):
                     return False
                 saida.write(arq.read_bytes())
+        parcial = destino.with_name(destino.stem + ".baixando.mp4")  # só vira o arquivo final quando termina
         rodar(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{s - usar[0][1]:.3f}", "-i", junto, "-t", f"{e - s:.2f}",
-               "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-c:a", "aac", "-b:a", "256k", destino])
+               "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-c:a", "aac", "-b:a", "256k", parcial])
+        parcial.replace(destino)
     except subprocess.CalledProcessError:
         return False
     finally:
@@ -658,7 +667,7 @@ def fazer(pasta, modelo_legenda=MODELO_LEGENDA, sem_palavrao=True):
             if not saida.exists() and antes and antes.exists():  # mesmo corte, nome ou pasta nova: só move
                 shutil.move(str(antes), str(saida))
                 antes.with_suffix(".txt").unlink(missing_ok=True)
-            if saida.exists():
+            if saida.exists() and trecho_inteiro(saida, s, e):
                 saida.with_suffix(".txt").write_text(post, encoding="utf-8")
                 (tdir / "saida.txt").write_text(str(saida), encoding="utf-8")
                 print("      já estava pronto", flush=True)
@@ -667,8 +676,8 @@ def fazer(pasta, modelo_legenda=MODELO_LEGENDA, sem_palavrao=True):
         trecho = tdir / "trecho.mp4"
         if (tdir / "de.txt").exists() and (tdir / "de.txt").read_text() != f"{s:.2f}-{e:.2f}":
             trecho.unlink(missing_ok=True)  # o momento mudou: baixa o pedaço novo
-        if trecho.exists() and not tem_video(trecho):
-            trecho.unlink()
+        if trecho.exists() and not trecho_inteiro(trecho, s, e):
+            trecho.unlink()  # incompleto (download interrompido): baixa de novo
         if not trecho.exists():
             baixar_trecho(pasta, info["url"], s, e, trecho)
             (tdir / "de.txt").write_text(f"{s:.2f}-{e:.2f}")
