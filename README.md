@@ -46,12 +46,12 @@ Sem terminal. Os cortes saem mais rápido e as escolhas ficam bem melhores.
 
 Cole no Claude Code:
 
-> instala essa skill e monta o clipper do GTA 6: https://github.com/davixavier-coder/skill-clips
+> instala essa skill e monta o clipper do GTA 6: https://github.com/CristianV54/CLIP-DE-GTA-6
 
 Se a IA ficar em loop ou der erro, cole o comando direto (serve também pra **atualizar**):
 
-- **Mac:** `curl -fsSL https://raw.githubusercontent.com/davixavier-coder/skill-clips/main/instalar.sh | bash`
-- **Windows (PowerShell):** `irm https://raw.githubusercontent.com/davixavier-coder/skill-clips/main/instalar.ps1 | iex`
+- **Mac:** `curl -fsSL https://raw.githubusercontent.com/CristianV54/CLIP-DE-GTA-6/main/instalar.sh | bash`
+- **Windows (PowerShell):** `irm https://raw.githubusercontent.com/CristianV54/CLIP-DE-GTA-6/main/instalar.ps1 | iex`
 
 Ele baixa a skill, confere o que falta no seu computador, instala sozinho (inclusive o ffmpeg) e avisa quando tá pronto.
 
