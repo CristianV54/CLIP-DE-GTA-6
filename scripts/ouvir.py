@@ -113,8 +113,9 @@ def wav16k(pasta):
 
 # ---------------------------------------------------------------- conferir o áudio antes de escutar
 def _fora(dur, esperado):
-    """Duração muito diferente da live: o download veio estragado (já aconteceu: live de 1h15 com áudio de 4h43)."""
-    return bool(esperado) and abs(dur - esperado) > max(120, 0.03 * esperado)
+    """Duração diferente da live: o download veio estragado (live de 1h15 com áudio de 4h43) ou com um anúncio do
+    Kick colado no começo (30 s a mais, e aí todos os horários dos momentos saem 30 s errados)."""
+    return bool(esperado) and abs(dur - esperado) > 15
 
 
 def conferir_audio(pasta):

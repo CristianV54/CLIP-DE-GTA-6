@@ -10,7 +10,7 @@ import subprocess
 from pathlib import Path
 
 from comum import (CORTES, YUNET, gravar_json, hms, ler_json, nome_criador, nome_legivel, rodar, segundos,  # noqa: F401
-                   ytdlp)
+                   tem, ytdlp)
 
 FONTES = Path(__file__).resolve().parent.parent / "fontes"
 L, A = 1080, 1920          # vídeo vertical
@@ -356,11 +356,101 @@ def _rodar_com_limite(cmd, limite):
         return f"travou por {limite // 60} min"
 
 
+def _pegar(link, arquivo=None, tentativas=3):
+    """Baixa um endereço (lista ou pedaço de vídeo), com novas tentativas. Usa o curl (vem no Mac, no Windows 10+
+    e no Linux) e, se não tiver, o próprio Python."""
+    import time
+    import urllib.request
+    for k in range(tentativas):
+        try:
+            if tem("curl"):
+                r = subprocess.run(["curl", "-fsSL", "--max-time", "120", link] + (["-o", str(arquivo)] if arquivo else []),
+                                   capture_output=True, check=True)
+                return r.stdout.decode("utf-8", "ignore") if not arquivo else True
+            with urllib.request.urlopen(link, timeout=120) as resp:
+                dados = resp.read()
+            if arquivo:
+                Path(arquivo).write_bytes(dados)
+                return True
+            return dados.decode("utf-8", "ignore")
+        except Exception:
+            time.sleep(3 * (k + 1))
+    return None
+
+
+def lista_hls(url):
+    """Lista de pedaços (link, início, duração) de uma live em HLS (Kick, Twitch), SEM os anúncios.
+    O Kick às vezes cola um anúncio de 30 s no começo da lista (pedaços de outro endereço, separados por uma
+    quebra). Com ele, o download sai vazio, trava ou sai 30 s deslocado. Devolve None se não for HLS."""
+    from collections import Counter
+    from urllib.parse import urljoin
+    r = subprocess.run(ytdlp() + ["-f", "b[height<=1080]/b", "-g", "--no-playlist", "--no-warnings", url],
+                       capture_output=True, text=True)
+    links = [l for l in r.stdout.split() if l.startswith("http")]
+    if len(links) != 1:
+        return None
+    texto = _pegar(links[0])
+    if not texto or "#EXTM3U" not in texto or "#EXT-X-STREAM-INF" in texto:
+        return None
+    blocos, dur = [[]], None  # cada quebra (#EXT-X-DISCONTINUITY) começa um bloco novo
+    for linha in texto.splitlines():
+        linha = linha.strip()
+        if linha == "#EXT-X-DISCONTINUITY":
+            blocos.append([])
+        elif linha.startswith("#EXTINF:"):
+            dur = float(linha[8:].split(",")[0])
+        elif linha and not linha.startswith("#") and dur is not None:
+            blocos[-1].append((urljoin(links[0], linha), dur))
+            dur = None
+    pasta_de = lambda link: link.rsplit("/", 1)[0]
+    principal = Counter(pasta_de(l) for b in blocos for l, _ in b).most_common(1)
+    if not principal:
+        return None
+    # fica só com os blocos da live (o endereço da maioria dos pedaços); bloco de anúncio vem de outro endereço
+    pedacos, t = [], 0.0
+    for b in blocos:
+        if b and Counter(pasta_de(l) for l, _ in b).most_common(1)[0][0] == principal[0][0]:
+            for link, d in b:
+                pedacos.append((link, t, d))
+                t += d
+    return pedacos or None
+
+
+def baixar_hls(url, s, e, destino, pedacos=None):
+    """Baixa só os pedaços da lista que cobrem o corte (sem anúncio) e junta. Rápido e no segundo certo."""
+    pedacos = pedacos or lista_hls(url)
+    if not pedacos:
+        return False
+    usar = [(l, t) for l, t, d in pedacos if t < e and t + d > s]
+    if not usar:
+        return False
+    tmp = destino.parent / "hls"
+    tmp.mkdir(exist_ok=True)
+    junto = tmp / "junto.ts"
+    try:
+        with open(junto, "wb") as saida:
+            for k, (link, _) in enumerate(usar):
+                arq = tmp / f"{k:03d}.ts"
+                if not _pegar(link, arq):
+                    return False
+                saida.write(arq.read_bytes())
+        rodar(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{s - usar[0][1]:.3f}", "-i", junto, "-t", f"{e - s:.2f}",
+               "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-c:a", "aac", "-b:a", "256k", destino])
+    except subprocess.CalledProcessError:
+        return False
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return destino.exists() and tem_video(destino)
+
+
 def baixar_trecho(pasta, url, s, e, destino):
     """Baixa só os segundos do corte. 1º jeito: o baixador pede só o pedaço. 2º jeito: o ffmpeg pula direto pro
     minuto certo no link do vídeo. Nunca baixa a live inteira (uma live de 10 h teria dezenas de GB)."""
     import time
     print("      baixando só esse pedaço do vídeo…", flush=True)
+    if baixar_hls(url, s, e, destino):  # live em HLS (Kick, Twitch): pela lista, sem anúncio
+        return
+    destino.unlink(missing_ok=True)
     erro = ""
     for tentativa in range(1, 4):  # o Kick às vezes falha ou trava um pedaço e na tentativa seguinte vai normal
         erro = _rodar_com_limite(ytdlp() + ["-f", FORMATO, "--no-playlist", "--no-warnings", "-q",
