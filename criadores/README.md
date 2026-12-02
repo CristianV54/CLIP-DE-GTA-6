@@ -24,12 +24,12 @@ Nomes de pasta e de arquivo: MAIÚSCULAS, sem acento, curtos e explicando o cont
 
 | Criador | Live | Cortes | Link |
 |---|---|---|---|
-| FELIPE FARIAS TV | LIVE PRIMEIRA PESSOA 1 | 6 | https://kick.com/felipefariastv/videos/01a233a0-ffd8-76eb-8b73-1e4a3d770c80 |
-| FELIPE FARIAS TV | LIVE PRIMEIRA PESSOA 2 | 5 | https://kick.com/felipefariastv/videos/01a22eaf-e4a8-7306-b720-773a90799f04 |
+| FELIPE FARIAS TV | LIVE PRIMEIRA PESSOA 1 | 5 | https://kick.com/felipefariastv/videos/01a233a0-ffd8-76eb-8b73-1e4a3d770c80 |
+| FELIPE FARIAS TV | LIVE PRIMEIRA PESSOA 2 | 3 | https://kick.com/felipefariastv/videos/01a22eaf-e4a8-7306-b720-773a90799f04 |
 | FELIPE FARIAS TV | LIVE EXPLORANDO O MAPA | 3 | https://kick.com/felipefariastv/videos/01a21b25-b9f8-764c-9a4c-ce3ec06878ce |
 | ADELMO | (ainda não cortado) | 0 | material no Drive, ver `ADELMO/README.md` |
 
-Os vídeos do FELIPE FARIAS TV foram feitos no Mac (`~/clipper-gta6/cortes`), não foram refeitos. No Drive eles
+Os 14 cortes do FELIPE FARIAS TV foram refeitos na nuvem em 02/12 (títulos novos, recortes, 3 descartados): ficaram 11. No Drive eles
 ficam todos juntos em `GTA VI/FELIPE FARIAS TV/`, sem pasta por live (pedido do Cristian). Aqui o registro
 continua separado por live, porque os horários de cada corte são de uma live específica.
 

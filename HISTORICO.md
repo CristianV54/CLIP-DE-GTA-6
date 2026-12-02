@@ -120,6 +120,18 @@ certo (conferido contra a lista da live sem anúncio). O que a conferência acho
 **Descoberta: anúncio do Kick.** O Kick às vezes cola um anúncio de 30 s no começo da lista da live. Era a causa
 dos downloads que travavam, saíam vazios e do áudio com duração errada (item 6). O programa agora tira o anúncio.
 
+## Revisão final do Felipe (02/12/2026)
+
+Pedido do Cristian depois da revisão: tudo aplicado.
+- Descartados: TIROTEIO COM A POLICIA, TIROTEIO NOTURNO, TREINO NO CAMPO DE TIRO. Ficaram 11.
+- Títulos novos (gancho em vez de descrição, sem "NO GTA 6"): ver `criadores/FELIPE FARIAS TV/*/escolhidos.json`.
+- Recortes: BAR começa 20 s antes da morte e termina em "Boa pergunta, né?" (43 s); ONLINE só a opinião (23 s);
+  MOTO sem os silêncios das pontas (49 s); FUGA DA POLÍCIA sem os 6 s finais (53 s).
+- Visual novo: título maior em cima da câmera (não cobre o jogo), palavrão escondido (C*RALHO).
+- Drive: o conector só aceita arquivos de até 10 MB vindos da nuvem. As legendas (.txt) foram pro Drive
+  (`GTA VI/FELIPE FARIAS TV`); os vídeos (25 a 109 MB) foram mandados pelo chat pro Cristian subir.
+- Erros de palavra que continuam na legenda: "VITORES", "CARPENTINHO" (tatuagem), "RECÓPTERO" (helicóptero).
+
 ## Pendências
 
 - Cristian assiste os cortes e avisa os erros de legenda por nome de arquivo.
@@ -127,4 +139,5 @@ dos downloads que travavam, saíam vazios e do áudio com duração errada (item
 - Lives longas (5 a 12 h) de outros criadores no YouTube (Gameplayrj, Cellbit, Cross, Loochy, shreeman) ainda não foram processadas.
 - Créditos: o código original veio de outro autor e o repositório não tem arquivo de licença.
 - Corrigir só a palavra errada da legenda sem refazer o corte: o programa ainda não tem esse comando.
+- Subir vídeo grande pro Drive direto da nuvem: o conector limita a 10 MB.
 - Testar as mudanças de 02/12 numa live de verdade no Mac (na nuvem só foram testadas com vídeo sintético).
