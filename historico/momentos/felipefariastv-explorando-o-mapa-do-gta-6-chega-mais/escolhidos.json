@@ -1,0 +1,41 @@
+{
+ "possiveis": 3,
+ "cortes": [
+  {
+   "inicio": "00:17:48",
+   "fim": "00:18:48",
+   "nota": 72.0,
+   "tipo": "ação",
+   "titulo": "TENTOU ASSALTAR UM BAR NO GTA 6 E DEU RUIM",
+   "porque": "visto na imagem: ele sai do carro, entra no tiroteio no bar Final Chapter, se esconde atrás dos barris e a tela vermelha de morte aparece (~18:40); corte termina na morte.",
+   "post": "Tentou assaltar um bar no GTA 6 e o final foi esse 💀 #gta6 #gtavi #tiroteio #gta #cortes #streamer",
+   "_s": 1068.0,
+   "_e": 1128.0,
+   "_bloco": "candidatos"
+  },
+  {
+   "inicio": "00:41:02",
+   "fim": "00:42:05",
+   "nota": 64.0,
+   "tipo": "descoberta",
+   "titulo": "O GTA 6 TEM ESTÚDIO DE TATUAGEM DE VERDADE",
+   "porque": "visto na imagem: entra na loja de tatuagem neon, escolhe tatuagens no peito, costas e braço do personagem, com preço de cada uma. Detalhe novo do jogo.",
+   "post": "O GTA 6 tem estúdio de tatuagem e dá pra tatuar o corpo todo 😳 #gta6 #gtavi #tatuagem #gta #cortes #streamer",
+   "_s": 2462.0,
+   "_e": 2522.0,
+   "_bloco": "candidatos"
+  },
+  {
+   "inicio": "00:53:36",
+   "fim": "00:54:34",
+   "nota": 62.0,
+   "tipo": "visual",
+   "titulo": "O HELICÓPTERO DO GTA 6 SOBREVOANDO VICE CITY",
+   "porque": "visto na imagem: sobe pelo elevador até o heliponto, decola de um prédio e sobrevoa o estádio e a cidade de Vice City em câmera ampla; fecha no mapa.",
+   "post": "Voando de helicóptero por Vice City no GTA 6 é outro nível 🚁 #gta6 #gtavi #helicoptero #vicecity #cortes #streamer",
+   "_s": 3216.0,
+   "_e": 3274.0,
+   "_bloco": "candidatos"
+  }
+ ]
+}
