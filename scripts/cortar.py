@@ -685,6 +685,23 @@ def fazer(pasta, modelo_legenda=MODELO_LEGENDA, sem_palavrao=True):
                                     "csv=p=0", str(trecho)], capture_output=True, text=True).stdout.strip())
         print("      procurando a câmera do streamer…")
         W, H, rosto, moldura = achar_camera(trecho)
+        guardada = ler_json(pasta / "camera.json", {})
+        if rosto is None and not guardada:  # procura a câmera nos outros pedaços já baixados dessa live
+            for outro in sorted((pasta / "trechos").glob("*/trecho.mp4")):
+                if outro != trecho and trecho_inteiro(outro, 0, 5):
+                    W2, H2, r2, m2 = achar_camera(outro)
+                    if r2 is not None and (W2, H2) == (W, H):
+                        guardada = {"W": W2, "H": H2, "rosto": [float(v) for v in r2],
+                                    "moldura": [int(v) for v in m2] if m2 else None}
+                        gravar_json(pasta / "camera.json", guardada)
+                        break
+        if rosto is not None:  # guarda onde a câmera fica nessa live
+            gravar_json(pasta / "camera.json", {"W": W, "H": H, "rosto": [float(v) for v in rosto],
+                                                "moldura": [int(v) for v in moldura] if moldura else None})
+        elif guardada.get("W") == W and guardada.get("H") == H:
+            # nesse trecho o rosto não apareceu bem (virou, abaixou), mas a câmera da live continua no mesmo lugar
+            rosto, moldura = guardada["rosto"], (tuple(guardada["moldura"]) if guardada["moldura"] else None)
+            print("      rosto não apareceu bem aqui: usando a posição da câmera dos outros cortes dessa live")
         print("      câmera do streamer achada: câmera em cima, jogo embaixo" if rosto is not None
               else "      sem caixinha de câmera: imagem inteira no meio com fundo desfocado", flush=True)
         print(f"      legenda palavra por palavra (modelo {modelo_legenda})…", flush=True)
