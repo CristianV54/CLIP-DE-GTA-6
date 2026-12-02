@@ -337,6 +337,25 @@ def tem_video(arq):
     return r.stdout.strip().isdigit() and int(r.stdout.strip()) > 10
 
 
+def _rodar_com_limite(cmd, limite):
+    """Roda e devolve a última linha de erro. Se passar do limite, encerra o programa E o ffmpeg que ele abriu
+    (o ffmpeg travado esperando o Kick não morre sozinho)."""
+    import os
+    import signal
+    kw = {"creationflags": 0x00000200} if os.name == "nt" else {"start_new_session": True}
+    proc = subprocess.Popen([str(c) for c in cmd], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, **kw)
+    try:
+        _, err = proc.communicate(timeout=limite)
+        return ((err or "").strip().splitlines() or [""])[-1]
+    except subprocess.TimeoutExpired:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
+        else:
+            os.killpg(proc.pid, signal.SIGKILL)
+        proc.communicate()
+        return f"travou por {limite // 60} min"
+
+
 def baixar_trecho(pasta, url, s, e, destino):
     """Baixa só os segundos do corte. 1º jeito: o baixador pede só o pedaço. 2º jeito: o ffmpeg pula direto pro
     minuto certo no link do vídeo. Nunca baixa a live inteira (uma live de 10 h teria dezenas de GB)."""
@@ -344,14 +363,9 @@ def baixar_trecho(pasta, url, s, e, destino):
     print("      baixando só esse pedaço do vídeo…", flush=True)
     erro = ""
     for tentativa in range(1, 4):  # o Kick às vezes falha ou trava um pedaço e na tentativa seguinte vai normal
-        try:
-            r = subprocess.run(ytdlp() + ["-f", FORMATO, "--no-playlist", "--no-warnings", "-q", "--download-sections",
-                                          f"*{s:.2f}-{e:.2f}", "--force-keyframes-at-cuts", "--merge-output-format",
-                                          "mp4", "-o", str(destino), url], capture_output=True, text=True, timeout=600)
-            erro = (r.stderr or "").strip().splitlines()[-1:] or [""]
-            erro = erro[0]
-        except subprocess.TimeoutExpired:
-            erro = "travou por 10 min"
+        erro = _rodar_com_limite(ytdlp() + ["-f", FORMATO, "--no-playlist", "--no-warnings", "-q",
+                                            "--download-sections", f"*{s:.2f}-{e:.2f}", "--force-keyframes-at-cuts",
+                                            "--merge-output-format", "mp4", "-o", str(destino), url], 600)
         if destino.exists() and tem_video(destino):
             return
         destino.unlink(missing_ok=True)
