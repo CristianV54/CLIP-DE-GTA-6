@@ -95,6 +95,31 @@ Os cortes antigos do Felipe, que estão no Mac e foram organizados na mão, não
 - Na nuvem, o Claude corta, sobe os vídeos pro Drive e grava o registro aqui.
 - Próximo criador: ADELMO (material já no Drive: um vídeo de 981 MB e 3 capas).
 
+## Os 14 cortes do Felipe refeitos e conferidos na nuvem (02/12/2026)
+
+Refeitos com os mesmos horários, legenda `large-v3`. Todos: 1080x1920, 60 fps, câmera bem enquadrada, no segundo
+certo (conferido contra a lista da live sem anúncio). O que a conferência achou:
+
+| Corte | Achado |
+|---|---|
+| TENTOU ASSALTAR BAR E DEU RUIM | ~35 s sem fala no começo; termina no meio da frase |
+| ESTUDIO DE TATUAGEM | "CARALHO" na legenda; palavras estranhas ("VITORES", "CARPENTINHO", "DADOS DESFIADOS") |
+| HELICOPTERO SOBRE VICE CITY | ok; um erro: "RECÓPTERO" |
+| CORRIDA GANHOU E FICOU A PE | ok, história fecha sozinha |
+| ONLINE DO GTA 6 | "FODA", "PORRA", "CARALHO" na legenda; termina no meio da frase |
+| MISSAO AVIAO AGRICOLA | imagem é do avião, mas a fala é outra história (bateu o carro na garagem) |
+| CORRIDA DE MOTO CAIU PRA 10 | ok ("o vento me derrubou", "fui derrubado numa reta") |
+| PRIMEIRA PESSOA | ok, opinião clara sobre a primeira pessoa |
+| TIROTEIO COM A POLICIA | "CACETE" na legenda; pouca fala |
+| FUGA DA POLICIA DE NOITE | ok; erro: "ADURECER" |
+| CORRIDA DE RUA COM NITRO | chega em 1º na imagem, mas reclama que "foi roubado"; título melhor: foi roubado e ganhou mesmo assim |
+| TIROTEIO NOTURNO | fala pouco ligada ao tiroteio; termina no meio da frase |
+| FUGA PELOS TELHADOS | ok, bastante fala |
+| TREINO NO CAMPO DE TIRO | fala é só contagem ("UM, DOIS, TRÊS…"); fraco |
+
+**Descoberta: anúncio do Kick.** O Kick às vezes cola um anúncio de 30 s no começo da lista da live. Era a causa
+dos downloads que travavam, saíam vazios e do áudio com duração errada (item 6). O programa agora tira o anúncio.
+
 ## Pendências
 
 - Cristian assiste os cortes e avisa os erros de legenda por nome de arquivo.
