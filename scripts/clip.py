@@ -216,7 +216,7 @@ def fazer(a):
         tarefa.limpar(pasta, "fazer")  # pasta de saída nova: o próximo 'fazer' move os cortes pra lá
     destino = pasta_saida(pasta)
     print(f"Os cortes vão pra: {destino}")
-    if _rodar_trabalho(pasta, "fazer", [str(pasta), a.modelo or ""], a.esperar):
+    if _rodar_trabalho(pasta, "fazer", [str(pasta), a.modelo or "", "palavrao" if a.palavrao else ""], a.esperar):
         print(f"\nCORTES PRONTOS em {destino} (cada .mp4 tem um .txt com a legenda do post)")
 
 
@@ -289,7 +289,8 @@ def _trabalho(a):
         tarefa.executar(pasta, "preparar", lambda: trabalho_preparar(pasta, modelo, idioma, trechos))
     elif a.nome == "fazer":
         from cortar import MODELO_LEGENDA, fazer as faz
-        tarefa.executar(pasta, "fazer", lambda: faz(pasta, a.args[1] or MODELO_LEGENDA))
+        sem_palavrao = not (len(a.args) > 2 and a.args[2] == "palavrao")
+        tarefa.executar(pasta, "fazer", lambda: faz(pasta, a.args[1] or MODELO_LEGENDA, sem_palavrao))
     elif a.nome.startswith("folhas"):
         from folhas import fazer_folhas
         a_cada, de, ate = float(a.args[1]), float(a.args[2]), (float(a.args[3]) if a.args[3] else None)
@@ -365,6 +366,7 @@ def main():
     f.add_argument("--criador", default=None, help='nome da pasta do criador (padrão: o canal, ex. "FELIPE FARIAS TV")')
     f.add_argument("--live", dest="nome_live", default=None,
                    help='nome da pasta da live (padrão: o título, ex. "LIVE PRIMEIRA PESSOA")')
+    f.add_argument("--palavrao", action="store_true", help="deixa o palavrão escrito na legenda (padrão: C*RALHO)")
     f.add_argument("--esperar", type=int, default=None)
     f.set_defaults(f=fazer)
     fo = sub.add_parser("folhas")

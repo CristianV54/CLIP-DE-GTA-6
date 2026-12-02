@@ -134,6 +134,8 @@ de novo antes de fazer.
 em cima, jogo embaixo, título de gancho, legenda palavra por palavra (modelo `large-v3`, que erra bem menos em fala
 gritada; na primeira vez ele baixa uns 3 GB). Sem câmera, usa o jogo inteiro com fundo desfocado.
 Siga a regra 2 até aparecer **CORTES PRONTOS**. Em PC fraco ou com pouca memória: `fazer NOME --modelo small`.
+O título sai o maior possível, em cima da câmera (sem cobrir o jogo): título curto fica numa linha só e maior.
+Palavrão sai escondido na legenda (C*RALHO, o áudio não muda); pra deixar escrito: `fazer NOME --palavrao`.
 
 Saída: uma pasta por criador e uma por live, um arquivo por corte com nome que explica o conteúdo:
 `~/clipper-gta6/cortes/FELIPE FARIAS TV/LIVE PRIMEIRA PESSOA 1/CORRIDA DE MOTO CAIU PRA 10.mp4` + o `.txt` do lado

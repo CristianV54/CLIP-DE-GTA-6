@@ -302,8 +302,73 @@ def palavras_do_trecho(video, idioma, modelo=MODELO_LEGENDA):
     return [(w.start, w.end, w.word.strip()) for s in segs for w in (s.words or []) if w.word.strip()]
 
 
-def escrever_ass(caminho, titulo, palavras, dur, com_camera):
-    y_titulo = CAM_H if com_camera else 520
+ESTILO = "2"  # muda quando o visual muda: os cortes feitos com o visual antigo são refeitos
+
+# largura de cada letra da Montserrat ExtraBold (em milésimos do tamanho da fonte), pra o título caber certinho
+_LARG = {**dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", (786, 769, 730, 826, 672, 642, 770, 806, 339, 557, 752, 610, 954,
+                                                  806, 846, 737, 846, 740, 647, 635, 786, 766, 1184, 737, 693, 679))),
+         **dict(zip("0123456789", (685, 405, 599, 603, 700, 607, 649, 632, 669, 649))),
+         " ": 291, ".": 283, ",": 283, "!": 301, "?": 597, ":": 283, ";": 283, "'": 242, '"': 462, "-": 388,
+         "(": 369, ")": 369, "%": 897, "º": 432, "°": 417, "/": 415, "&": 752}
+TITULO_MAIOR, TITULO_MENOR = 92, 62   # tamanho da letra do título (a legenda das falas é 80)
+LARGURA_TITULO = L - 2 * 40 - 2 * 18  # tela menos margens menos a borda da caixa vermelha
+
+
+def _largura(texto, tamanho):
+    import unicodedata
+    base = unicodedata.normalize("NFKD", texto)
+    return sum(_LARG.get(c, 700) for c in base if not unicodedata.combining(c)) * tamanho / 1000
+
+
+def montar_titulo(titulo):
+    """Título o maior possível: numa linha se couber grande, senão em duas linhas equilibradas.
+    Devolve (texto com \\N na quebra, tamanho da letra)."""
+    t = " ".join(titulo.split())
+    uma = min(TITULO_MAIOR, LARGURA_TITULO * 1000 / max(1, _largura(t, 1000)))
+    if uma >= 76:
+        return t, int(uma)
+    palavras = []
+    for w in t.split():  # "GTA 6", "2º LUGAR"… não se separam na quebra de linha
+        if palavras and (palavras[-1].upper() == "GTA" or re.fullmatch(r"\d+[ºª°]?", palavras[-1])):
+            palavras[-1] += " " + w
+        else:
+            palavras.append(w)
+    melhor = None
+    for k in range(1, len(palavras)):
+        a, b = " ".join(palavras[:k]), " ".join(palavras[k:])
+        maior = max(_largura(a, 1000), _largura(b, 1000))
+        if melhor is None or maior < melhor[0]:
+            melhor = (maior, f"{a}\\N{b}")
+    if not melhor:
+        return t, max(TITULO_MENOR, int(uma))
+    duas = min(TITULO_MAIOR, LARGURA_TITULO * 1000 / melhor[0])
+    return melhor[1], int(max(TITULO_MENOR, duas))
+
+
+_PALAVRAO = re.compile(r"^(porra+|caralh\w*|cacete|merda|fod[aeio]\w*|put[ao]s?|putaria|buceta|cu|viad[ao]s?|"
+                       r"arrombad\w*|desgra[cç]\w*|bosta|pqp|fdp|vsf|krl|crl|vtnc|tnc)$", re.I)
+
+
+def censurar(texto):
+    """Troca uma letra do palavrão por * na legenda (o áudio não muda): CARALHO -> C*RALHO."""
+    import unicodedata
+    def uma(m):
+        w = m.group(0)
+        base = unicodedata.normalize("NFKD", w).encode("ascii", "ignore").decode().lower()
+        if not _PALAVRAO.match(base):
+            return w
+        for i, c in enumerate(w[1:], 1):
+            if c.lower() in "aeiouáéíóúâêôãõ":
+                return w[:i] + "*" + w[i + 1:]
+        return w[0] + "*" + w[2:] if len(w) > 2 else w[0] + "*"
+    return re.sub(r"[^\W\d_]+", uma, texto)
+
+
+def escrever_ass(caminho, titulo, palavras, dur, com_camera, sem_palavrao=True):
+    limpa = (lambda t: _limpo(censurar(t))) if sem_palavrao else _limpo
+    texto_titulo, tam = montar_titulo(limpa(titulo).upper())
+    # com câmera: a caixa do título fica toda em cima da câmera (embaixo do rosto), sem cobrir o jogo
+    y_titulo = CAM_H - 26 if com_camera else 600
     y_leg = CAM_H + int(JOGO_H * 0.62) if com_camera else 1480
     linhas = [
         "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {L}", f"PlayResY: {A}", "WrapStyle: 0", "",
@@ -311,17 +376,17 @@ def escrever_ass(caminho, titulo, palavras, dur, com_camera):
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, "
         "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, "
         "MarginL, MarginR, MarginV, Encoding",
-        "Style: Gancho,Montserrat ExtraBold,64,&H00FFFFFF,&H00FFFFFF,&H000000E6,&H000000E6,0,0,0,0,100,100,0,0,3,18,0,5,60,60,0,1",
+        f"Style: Gancho,Montserrat ExtraBold,{tam},&H00FFFFFF,&H00FFFFFF,&H000000E6,&H000000E6,0,0,0,0,100,100,0,0,3,18,0,2,40,40,0,1",
         "Style: Leg,Montserrat ExtraBold,80,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,7,3,5,40,40,0,1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
-        f"Dialogue: 1,{_ass_tempo(0)},{_ass_tempo(dur)},Gancho,,0,0,0,,{{\\pos(540,{y_titulo})}}{_limpo(titulo).upper()}",
+        f"Dialogue: 1,{_ass_tempo(0)},{_ass_tempo(dur)},Gancho,,0,0,0,,{{\\pos(540,{y_titulo})}}{texto_titulo}",
     ]
     grupos = [palavras[i:i + 3] for i in range(0, len(palavras), 3)]
     for g, grupo in enumerate(grupos):
         prox = grupos[g + 1][0][0] if g + 1 < len(grupos) else dur
         for k, (s, e, _) in enumerate(grupo):
             fim = grupo[k + 1][0] if k + 1 < len(grupo) else (prox if prox - e < 0.6 else e + 0.25)
-            txt = " ".join(("{\\c&H00E5FF&}" if j == k else "{\\c&HFFFFFF&}") + _limpo(w).upper()
+            txt = " ".join(("{\\c&H00E5FF&}" if j == k else "{\\c&HFFFFFF&}") + limpa(w).upper()
                            for j, (_, _, w) in enumerate(grupo))
             linhas.append(f"Dialogue: 0,{_ass_tempo(s)},{_ass_tempo(fim)},Leg,,0,0,0,,{{\\pos(540,{y_leg})}}{txt}")
     Path(caminho).write_text("\n".join(linhas) + "\n", encoding="utf-8")
@@ -568,7 +633,7 @@ def cortes_prontos(pasta):
 
 
 # ================================================================ fazer
-def fazer(pasta, modelo_legenda=MODELO_LEGENDA):
+def fazer(pasta, modelo_legenda=MODELO_LEGENDA, sem_palavrao=True):
     info = ler_json(pasta / "info.json", {})
     escolhidos = ler_json(pasta / "escolhidos.json", {}).get("cortes")
     if not escolhidos:
@@ -586,7 +651,7 @@ def fazer(pasta, modelo_legenda=MODELO_LEGENDA):
         saida = destino / f"{nome}.mp4"
         post = (f"{m.get('titulo', '')}\n\n{m.get('post', '').strip()}\n\n"
                 f"Corte da live de {info.get('uploader') or info.get('channel')}: {info.get('webpage_url') or info['url']}\n")
-        assinatura = f"{s:.2f}-{e:.2f}-{m.get('titulo', '')}"
+        assinatura = f"{s:.2f}-{e:.2f}-{m.get('titulo', '')}-v{ESTILO}{'' if sem_palavrao else '-palavrao'}"
         feito = tdir / "feito.txt"
         if feito.exists() and feito.read_text(encoding="utf-8") == assinatura:
             antes = Path((tdir / "saida.txt").read_text(encoding="utf-8")) if (tdir / "saida.txt").exists() else None
@@ -615,7 +680,7 @@ def fazer(pasta, modelo_legenda=MODELO_LEGENDA):
               else "      sem caixinha de câmera: imagem inteira no meio com fundo desfocado", flush=True)
         print(f"      legenda palavra por palavra (modelo {modelo_legenda})…", flush=True)
         palavras = palavras_do_trecho(trecho, idioma, modelo_legenda)
-        escrever_ass(tdir / "legenda.ass", m.get("titulo", ""), palavras, dur, rosto is not None)
+        escrever_ass(tdir / "legenda.ass", m.get("titulo", ""), palavras, dur, rosto is not None, sem_palavrao)
         (tdir / "fontes").mkdir(exist_ok=True)
         for fonte in FONTES.glob("*.ttf"):
             shutil.copy(fonte, tdir / "fontes" / fonte.name)
