@@ -340,16 +340,26 @@ def tem_video(arq):
 def baixar_trecho(pasta, url, s, e, destino):
     """Baixa só os segundos do corte. 1º jeito: o baixador pede só o pedaço. 2º jeito: o ffmpeg pula direto pro
     minuto certo no link do vídeo. Nunca baixa a live inteira (uma live de 10 h teria dezenas de GB)."""
+    import time
     print("      baixando só esse pedaço do vídeo…", flush=True)
-    try:
-        rodar(ytdlp() + ["-f", FORMATO, "--no-playlist", "--no-warnings", "-q", "--download-sections",
-                         f"*{s:.2f}-{e:.2f}", "--force-keyframes-at-cuts", "--merge-output-format", "mp4",
-                         "-o", str(destino), url], timeout=1800)
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
-        pass
-    if destino.exists() and tem_video(destino):
-        return
-    destino.unlink(missing_ok=True)
+    erro = ""
+    for tentativa in range(1, 4):  # o Kick às vezes falha ou trava um pedaço e na tentativa seguinte vai normal
+        try:
+            r = subprocess.run(ytdlp() + ["-f", FORMATO, "--no-playlist", "--no-warnings", "-q", "--download-sections",
+                                          f"*{s:.2f}-{e:.2f}", "--force-keyframes-at-cuts", "--merge-output-format",
+                                          "mp4", "-o", str(destino), url], capture_output=True, text=True, timeout=600)
+            erro = (r.stderr or "").strip().splitlines()[-1:] or [""]
+            erro = erro[0]
+        except subprocess.TimeoutExpired:
+            erro = "travou por 10 min"
+        if destino.exists() and tem_video(destino):
+            return
+        destino.unlink(missing_ok=True)
+        for resto in destino.parent.glob(destino.name + ".part*"):
+            resto.unlink(missing_ok=True)
+        if tentativa < 3:
+            print(f"      não veio ({erro[:120] or 'sem mensagem'}), tentando de novo…", flush=True)
+            time.sleep(10 * tentativa)
     print("      tentando de outro jeito (pulando direto pro minuto do corte)…", flush=True)
     r = subprocess.run(ytdlp() + ["-f", FORMATO, "-g", "--no-playlist", "--no-warnings", url],
                        capture_output=True, text=True)
