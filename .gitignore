@@ -1,0 +1,7 @@
+__pycache__/
+.DS_Store
+ANTES_LEGENDA_FRACA/
+*.mp4
+*.mov
+*.m4a
+*.wav
