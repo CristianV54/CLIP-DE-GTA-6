@@ -112,6 +112,9 @@ TRANCADA = ("confirm your age", "inappropriate for some users", "members-only", 
 def motivo_trancada(erro):
     """Se o yt-dlp recusou porque a live pede login (idade, membros, inscritos, privada), diz isso em português."""
     t = (erro or "").lower()
+    if "not a bot" in t:  # não é a live que é trancada: o YouTube desconfiou deste computador
+        return ("o YouTube pediu pra provar que não é robô (acontece em servidor na nuvem ou depois de muitos "
+                "downloads seguidos). No computador de casa costuma passar; se não, espere umas horas")
     if not any(k in t for k in TRANCADA):
         return None
     if "age" in t or "inappropriate" in t:
